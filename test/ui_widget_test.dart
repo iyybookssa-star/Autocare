@@ -1,12 +1,12 @@
-import 'package:autocare/data/database.dart';
+import 'package:autocare/data/app_database.dart';
+import 'package:autocare/features/reminders/reminder_form_screen.dart';
+import 'package:autocare/features/services/service_form_screen.dart';
+import 'package:autocare/features/vehicles/vehicle_detail_screen.dart';
+import 'package:autocare/features/vehicles/vehicle_form_screen.dart';
 import 'package:autocare/main.dart';
 import 'package:autocare/models/reminder.dart';
 import 'package:autocare/models/service_record.dart';
 import 'package:autocare/models/vehicle.dart';
-import 'package:autocare/screens/reminder_form_screen.dart';
-import 'package:autocare/screens/service_form_screen.dart';
-import 'package:autocare/screens/vehicle_detail_screen.dart';
-import 'package:autocare/screens/vehicle_form_screen.dart';
 import 'package:autocare/state/app_state.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';

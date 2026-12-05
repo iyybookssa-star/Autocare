@@ -1,11 +1,16 @@
+/// Settings tab managing language/RTL, alert defaults, theme mode, and app info.
+library;
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-import '../l10n/strings.dart';
-import '../state/app_state.dart';
-import '../widgets/common.dart';
+import '../../core/l10n/app_strings.dart';
+import '../../core/utils/formatters.dart';
+import '../../core/widgets/app_dialogs.dart';
+import '../../core/widgets/app_widgets.dart';
+import '../../state/app_state.dart';
 
-/// Settings (Stitch "Settings" design).
+/// Displays offline storage status, language switcher, notification settings, and theme toggle.
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key});
 
@@ -21,7 +26,6 @@ class SettingsScreen extends StatelessWidget {
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
         children: [
-          // Local garage
           SurfaceCard(
             child: Row(children: [
               IconBox(
@@ -32,12 +36,18 @@ class SettingsScreen extends StatelessWidget {
               ),
               const SizedBox(width: 16),
               Expanded(
-                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text(tr(context, 'local_garage'), style: titleStyle),
-                  const SizedBox(height: 2),
-                  Text(tr(context, 'local_garage_sub'),
-                      maxLines: 1, overflow: TextOverflow.ellipsis, style: subtle),
-                ]),
+                child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(tr(context, 'local_garage'), style: titleStyle),
+                      const SizedBox(height: 2),
+                      Text(
+                        tr(context, 'local_garage_sub'),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: subtle,
+                      ),
+                    ]),
               ),
               const SizedBox(width: 8),
               Pill(
@@ -48,8 +58,6 @@ class SettingsScreen extends StatelessWidget {
               ),
             ]),
           ),
-
-          // Language & region
           SectionHeader(tr(context, 'language_region'), accent: true),
           SurfaceCard(
             padding: EdgeInsets.zero,
@@ -73,16 +81,16 @@ class SettingsScreen extends StatelessWidget {
               Container(
                 color: scheme.surfaceContainerLow,
                 padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
-                child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Icon(Icons.format_textdirection_r_to_l, size: 20, color: scheme.primary),
+                child:
+                    Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Icon(Icons.format_textdirection_r_to_l,
+                      size: 20, color: scheme.primary),
                   const SizedBox(width: 12),
                   Expanded(child: Text(tr(context, 'rtl_info'), style: subtle)),
                 ]),
               ),
             ]),
           ),
-
-          // Notifications
           SectionHeader(tr(context, 'notifications'), accent: true),
           SurfaceCard(
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
@@ -99,20 +107,24 @@ class SettingsScreen extends StatelessWidget {
                   ),
                   const SizedBox(width: 12),
                   Expanded(
-                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      Text(tr(context, 'service_alerts'), style: titleStyle),
-                      Text(tr(context, 'verify_alerts'), style: subtle),
-                    ]),
+                    child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(tr(context, 'service_alerts'),
+                              style: titleStyle),
+                          Text(tr(context, 'verify_alerts'), style: subtle),
+                        ]),
                   ),
                   const SizedBox(width: 8),
                   Flexible(
                     child: FilledButton(
                       style: FilledButton.styleFrom(
                         backgroundColor: scheme.primary,
-                        padding:
-                            const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 12, vertical: 12),
                       ),
-                      onPressed: () => context.read<AppState>().testNotification(),
+                      onPressed: () =>
+                          context.read<AppState>().testNotification(),
                       child: Text(
                         tr(context, 'test_btn'),
                         maxLines: 1,
@@ -129,10 +141,12 @@ class SettingsScreen extends StatelessWidget {
                 subtitle: tr(context, 'time_default_sub'),
                 value: trn(context, 'n_days_before', state.defaultDaysBefore),
                 onTap: () async {
-                  final v = await promptInt(context,
-                      title: tr(context, 'time_default'),
-                      initial: state.defaultDaysBefore,
-                      suffix: tr(context, 'days'));
+                  final v = await promptInt(
+                    context,
+                    title: tr(context, 'time_default'),
+                    initial: state.defaultDaysBefore,
+                    suffix: tr(context, 'days'),
+                  );
                   if (v != null && v >= 0 && context.mounted) {
                     await context.read<AppState>().setDefaultDaysBefore(v);
                   }
@@ -145,10 +159,12 @@ class SettingsScreen extends StatelessWidget {
                 subtitle: tr(context, 'mileage_default_sub'),
                 value: trn(context, 'n_km_before', state.defaultKmBefore),
                 onTap: () async {
-                  final v = await promptInt(context,
-                      title: tr(context, 'mileage_default'),
-                      initial: state.defaultKmBefore,
-                      suffix: tr(context, 'km'));
+                  final v = await promptInt(
+                    context,
+                    title: tr(context, 'mileage_default'),
+                    initial: state.defaultKmBefore,
+                    suffix: tr(context, 'km'),
+                  );
                   if (v != null && v >= 0 && context.mounted) {
                     await context.read<AppState>().setDefaultKmBefore(v);
                   }
@@ -156,23 +172,28 @@ class SettingsScreen extends StatelessWidget {
               ),
             ]),
           ),
-
-          // Appearance
           SectionHeader(tr(context, 'appearance'), accent: true),
           SurfaceCard(
             child: Row(children: [
               IconBox(
-                icon: state.darkMode ? Icons.dark_mode_outlined : Icons.light_mode_outlined,
+                icon: state.darkMode
+                    ? Icons.dark_mode_outlined
+                    : Icons.light_mode_outlined,
                 size: 44,
                 radius: 10,
               ),
               const SizedBox(width: 14),
               Expanded(
-                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text(tr(context, 'app_theme'), style: titleStyle),
-                  Text(tr(context, state.darkMode ? 'dark_active' : 'light_active'),
-                      style: subtle),
-                ]),
+                child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(tr(context, 'app_theme'), style: titleStyle),
+                      Text(
+                        tr(context,
+                            state.darkMode ? 'dark_active' : 'light_active'),
+                        style: subtle,
+                      ),
+                    ]),
               ),
               PillToggle<bool>(
                 compact: true,
@@ -185,8 +206,6 @@ class SettingsScreen extends StatelessWidget {
               ),
             ]),
           ),
-
-          // About
           SectionHeader(tr(context, 'about'), accent: true),
           SurfaceCard(
             child: Row(children: [
@@ -199,11 +218,13 @@ class SettingsScreen extends StatelessWidget {
               ),
               const SizedBox(width: 14),
               Expanded(
-                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text(tr(context, 'about_title'), style: titleStyle),
-                  const SizedBox(height: 2),
-                  Text(tr(context, 'about_sub'), style: subtle),
-                ]),
+                child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(tr(context, 'about_title'), style: titleStyle),
+                      const SizedBox(height: 2),
+                      Text(tr(context, 'about_sub'), style: subtle),
+                    ]),
               ),
             ]),
           ),
@@ -213,6 +234,7 @@ class SettingsScreen extends StatelessWidget {
   }
 }
 
+/// Selectable language option row with a leading monogram badge and checkmark.
 class _LanguageTile extends StatelessWidget {
   const _LanguageTile({
     required this.badge,
@@ -221,6 +243,7 @@ class _LanguageTile extends StatelessWidget {
     required this.selected,
     required this.onTap,
   });
+
   final String badge;
   final String title;
   final String subtitle;
@@ -245,23 +268,34 @@ class _LanguageTile extends StatelessWidget {
                 color: selected ? scheme.primary : scheme.surfaceContainerHigh,
                 borderRadius: BorderRadius.circular(8),
               ),
-              child: Text(badge,
-                  style: TextStyle(
-                    fontSize: 18,
-                    fontWeight: FontWeight.w600,
-                    color: selected ? scheme.onPrimary : scheme.onSurfaceVariant,
-                  )),
+              child: Text(
+                badge,
+                style: TextStyle(
+                  fontSize: 18,
+                  fontWeight: FontWeight.w600,
+                  color: selected ? scheme.onPrimary : scheme.onSurfaceVariant,
+                ),
+              ),
             ),
             const SizedBox(width: 16),
             Expanded(
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(title,
-                    style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w600)),
-                Text(subtitle,
-                    style: TextStyle(fontSize: 13, color: scheme.onSurfaceVariant)),
-              ]),
+              child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      title,
+                      style: const TextStyle(
+                          fontSize: 18, fontWeight: FontWeight.w600),
+                    ),
+                    Text(
+                      subtitle,
+                      style: TextStyle(
+                          fontSize: 13, color: scheme.onSurfaceVariant),
+                    ),
+                  ]),
             ),
-            if (selected) Icon(Icons.check_circle_outline, color: scheme.primary, size: 28),
+            if (selected)
+              Icon(Icons.check_circle_outline, color: scheme.primary, size: 28),
           ]),
         ),
       ),
@@ -269,6 +303,7 @@ class _LanguageTile extends StatelessWidget {
   }
 }
 
+/// Tappable setting row displaying a configurable default threshold as a pill.
 class _DefaultTile extends StatelessWidget {
   const _DefaultTile({
     required this.icon,
@@ -277,6 +312,7 @@ class _DefaultTile extends StatelessWidget {
     required this.value,
     required this.onTap,
   });
+
   final IconData icon;
   final String title;
   final String subtitle;
@@ -294,10 +330,17 @@ class _DefaultTile extends StatelessWidget {
           Icon(icon, color: scheme.onSurfaceVariant),
           const SizedBox(width: 16),
           Expanded(
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(title, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w500)),
-              Text(subtitle,
-                  style: TextStyle(fontSize: 13, color: scheme.onSurfaceVariant)),
+            child:
+                Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(
+                title,
+                style:
+                    const TextStyle(fontSize: 16, fontWeight: FontWeight.w500),
+              ),
+              Text(
+                subtitle,
+                style: TextStyle(fontSize: 13, color: scheme.onSurfaceVariant),
+              ),
             ]),
           ),
           const SizedBox(width: 8),

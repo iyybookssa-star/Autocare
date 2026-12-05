@@ -1,14 +1,18 @@
+/// Root navigation shell hosting the four primary tabs via a bottom NavigationBar.
+library;
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-import '../l10n/strings.dart';
-import '../models/reminder.dart';
-import '../state/app_state.dart';
-import 'costs_screen.dart';
-import 'reminders_screen.dart';
-import 'settings_screen.dart';
-import 'vehicles_screen.dart';
+import '../../core/l10n/app_strings.dart';
+import '../../models/reminder.dart';
+import '../../state/app_state.dart';
+import '../costs/costs_screen.dart';
+import '../reminders/reminders_screen.dart';
+import '../settings/settings_screen.dart';
+import '../vehicles/vehicles_screen.dart';
 
+/// Top-level tabbed container switching between Vehicles, Reminders, Costs, and Settings.
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
 
@@ -35,6 +39,7 @@ class _HomeScreenState extends State<HomeScreen> {
     ];
 
     return Scaffold(
+      // IndexedStack keeps each tab's scroll position and filter state alive.
       body: IndexedStack(index: _index, children: pages),
       bottomNavigationBar: NavigationBar(
         selectedIndex: _index,

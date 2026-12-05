@@ -1,14 +1,22 @@
+/// Add / edit reminder form supporting date, mileage, or combined schedules.
+library;
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-import '../l10n/strings.dart';
-import '../models/reminder.dart';
-import '../state/app_state.dart';
-import '../theme.dart';
-import '../widgets/common.dart';
+import '../../core/l10n/app_strings.dart';
+import '../../core/theme/app_theme.dart';
+import '../../core/utils/formatters.dart';
+import '../../core/utils/validators.dart';
+import '../../core/widgets/app_dialogs.dart';
+import '../../core/widgets/app_widgets.dart';
+import '../../models/reminder.dart';
+import '../../state/app_state.dart';
 
+/// Scheduling mode determining which trigger fields are shown and persisted.
 enum _Mode { date, mileage, both }
 
+/// Form screen for creating or editing a [Reminder] for [vehicleId].
 class ReminderFormScreen extends StatefulWidget {
   const ReminderFormScreen({
     super.key,
@@ -16,8 +24,14 @@ class ReminderFormScreen extends StatefulWidget {
     this.reminder,
     this.initialType,
   });
+
+  /// ID of the vehicle this reminder belongs to.
   final int vehicleId;
+
+  /// Existing reminder to edit, or `null` when creating a new reminder.
   final Reminder? reminder;
+
+  /// Optional pre-selected service type when creating a new reminder.
   final String? initialType;
 
   @override
@@ -53,10 +67,13 @@ class _ReminderFormScreenState extends State<ReminderFormScreen> {
     _dueDate = r?.dueDate ?? DateTime(now.year, now.month + 3, now.day);
     _dueKm = TextEditingController(text: '${r?.dueMileage ?? km + 5000}');
     _daysBefore = TextEditingController(
-        text: '${r?.notifyDaysBefore ?? state.defaultDaysBefore}');
+      text: '${r?.notifyDaysBefore ?? state.defaultDaysBefore}',
+    );
     _kmBefore = TextEditingController(
-        text: '${r?.notifyKmBefore ?? state.defaultKmBefore}');
-    _repeatMonths = TextEditingController(text: r?.repeatMonths?.toString() ?? '');
+      text: '${r?.notifyKmBefore ?? state.defaultKmBefore}',
+    );
+    _repeatMonths =
+        TextEditingController(text: r?.repeatMonths?.toString() ?? '');
     _repeatKm = TextEditingController(text: r?.repeatKm?.toString() ?? '');
   }
 
@@ -71,6 +88,7 @@ class _ReminderFormScreenState extends State<ReminderFormScreen> {
   bool get _useDate => _mode != _Mode.mileage;
   bool get _useKm => _mode != _Mode.date;
 
+  /// Validates inputs, persists the reminder, schedules notifications, and pops.
   Future<void> _save() async {
     if (!_form.currentState!.validate()) return;
     final state = context.read<AppState>();
@@ -97,6 +115,7 @@ class _ReminderFormScreenState extends State<ReminderFormScreen> {
     }
   }
 
+  /// Confirms and deletes the current reminder, then pops the route.
   Future<void> _delete() async {
     if (!await confirm(context, '${tr(context, 'delete')}?')) return;
     if (!mounted) return;
@@ -113,8 +132,10 @@ class _ReminderFormScreenState extends State<ReminderFormScreen> {
     return Scaffold(
       appBar: AppBar(
         toolbarHeight: 64,
-        title: Text(tr(context,
-            widget.reminder == null ? 'add_reminder' : 'edit_reminder')),
+        title: Text(tr(
+          context,
+          widget.reminder == null ? 'add_reminder' : 'edit_reminder',
+        )),
         actions: [
           if (widget.reminder != null)
             IconButton(
@@ -134,24 +155,36 @@ class _ReminderFormScreenState extends State<ReminderFormScreen> {
                 padding: const EdgeInsets.all(14),
                 child: Row(children: [
                   const IconBox(
-                      icon: Icons.directions_car_outlined, size: 42, radius: 10),
+                    icon: Icons.directions_car_outlined,
+                    size: 42,
+                    radius: 10,
+                  ),
                   const SizedBox(width: 12),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(vehicle.name,
-                            style: const TextStyle(
-                                fontSize: 16, fontWeight: FontWeight.w600)),
+                        Text(
+                          vehicle.name,
+                          style: const TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
                         if (vehicle.subtitle.isNotEmpty)
-                          Text(vehicle.subtitle,
-                              style: TextStyle(
-                                  fontSize: 13, color: scheme.onSurfaceVariant)),
+                          Text(
+                            vehicle.subtitle,
+                            style: TextStyle(
+                              fontSize: 13,
+                              color: scheme.onSurfaceVariant,
+                            ),
+                          ),
                       ],
                     ),
                   ),
                   Pill(
-                    label: '${fmtNum(context, vehicle.mileage)} ${tr(context, 'km')}',
+                    label:
+                        '${fmtNum(context, vehicle.mileage)} ${tr(context, 'km')}',
                     fg: scheme.onSecondaryContainer,
                     bg: scheme.secondaryContainer,
                     fontSize: 12,
@@ -160,8 +193,6 @@ class _ReminderFormScreenState extends State<ReminderFormScreen> {
               ),
               gap,
             ],
-
-            // Service Type chips
             FormSection(
               icon: Icons.build_outlined,
               title: tr(context, 'service_type'),
@@ -179,8 +210,6 @@ class _ReminderFormScreenState extends State<ReminderFormScreen> {
               ),
             ),
             gap,
-
-            // Remind by mode
             FormSection(
               icon: Icons.notifications_active_outlined,
               title: tr(context, 'remind_by'),
@@ -196,8 +225,6 @@ class _ReminderFormScreenState extends State<ReminderFormScreen> {
               ),
             ),
             gap,
-
-            // Schedule (due date / due mileage)
             FormSection(
               icon: Icons.schedule,
               title: tr(context, 'schedule'),
@@ -228,8 +255,6 @@ class _ReminderFormScreenState extends State<ReminderFormScreen> {
               ]),
             ),
             gap,
-
-            // Alert before
             FormSection(
               icon: Icons.alarm,
               title: tr(context, 'alert_before'),
@@ -264,8 +289,6 @@ class _ReminderFormScreenState extends State<ReminderFormScreen> {
               ]),
             ),
             gap,
-
-            // Repeat
             FormSection(
               icon: Icons.repeat,
               title: tr(context, 'repeat'),
@@ -300,7 +323,6 @@ class _ReminderFormScreenState extends State<ReminderFormScreen> {
               ]),
             ),
             const SizedBox(height: 24),
-
             PrimaryButton(
               label: tr(context, 'save_reminder'),
               onPressed: _save,

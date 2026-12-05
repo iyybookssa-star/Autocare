@@ -1,22 +1,46 @@
+/// Maintenance reminder model with urgency calculation and repeat-rollover logic.
+library;
+
+/// Urgency level of an active reminder, ordered from most to least urgent.
 enum ReminderStatus { overdue, dueSoon, upcoming }
 
-/// A service reminder that can be due by date, by mileage, or both.
+/// A maintenance reminder triggered by due date, due mileage, or both.
 class Reminder {
+  /// Database primary key (`null` before initial insert).
   final int? id;
+
+  /// Foreign key referencing the parent [Vehicle.id].
   final int vehicleId;
-  final String type; // key from serviceTypes
+
+  /// Service category key from `serviceTypes`.
+  final String type;
+
+  /// Target due date, or `null` for mileage-only reminders.
   final DateTime? dueDate;
+
+  /// Target odometer reading in km, or `null` for date-only reminders.
   final int? dueMileage;
+
+  /// Number of days before [dueDate] to mark as due soon and send an early alert.
   final int notifyDaysBefore;
+
+  /// Kilometres before [dueMileage] to mark as due soon and fire a mileage alert.
   final int notifyKmBefore;
+
+  /// Optional repeat interval in months when the reminder is completed.
   final int? repeatMonths;
+
+  /// Optional repeat interval in kilometres when the reminder is completed.
   final int? repeatKm;
+
+  /// Whether this reminder has been completed.
   final bool done;
 
-  /// Set once the "mileage threshold reached" notification has been shown,
-  /// so it is not repeated every time the odometer is updated.
+  /// Tracks whether the mileage-threshold alert has already fired so it does
+  /// not re-trigger on every subsequent odometer update.
   final bool mileageNotified;
 
+  /// Creates an immutable [Reminder] instance.
   const Reminder({
     this.id,
     required this.vehicleId,
@@ -31,11 +55,20 @@ class Reminder {
     this.mileageNotified = false,
   });
 
+  /// Whether this reminder tracks a calendar due date.
   bool get byDate => dueDate != null;
+
+  /// Whether this reminder tracks an odometer due mileage.
   bool get byMileage => dueMileage != null;
 
+  /// Computes the urgency [ReminderStatus] against [currentMileage] and [now].
+  ///
+  /// Returns [ReminderStatus.overdue] if either date or mileage is past due,
+  /// [ReminderStatus.dueSoon] if within either lead-time window, or
+  /// [ReminderStatus.upcoming] otherwise.
   ReminderStatus status(int currentMileage, [DateTime? now]) {
     now ??= DateTime.now();
+    // Strip time-of-day so due-today reminders are "due soon", not overdue.
     final today = DateTime(now.year, now.month, now.day);
     bool overdue = false;
     bool soon = false;
@@ -53,10 +86,11 @@ class Reminder {
     return ReminderStatus.upcoming;
   }
 
-  /// True when the odometer has entered the "notify" window.
+  /// Returns `true` when [currentMileage] has reached or passed the alert window.
   bool mileageThresholdReached(int currentMileage) =>
       dueMileage != null && currentMileage >= dueMileage! - notifyKmBefore;
 
+  /// Returns a copy of this reminder with updated [id], [done], or [mileageNotified].
   Reminder copyWith({
     int? id,
     bool? done,
@@ -76,8 +110,14 @@ class Reminder {
         mileageNotified: mileageNotified ?? this.mileageNotified,
       );
 
-  /// Builds the next occurrence for a repeating reminder, or null.
-  Reminder? nextOccurrence({required DateTime completedOn, required int completedAt}) {
+  /// Computes the next reminder occurrence when a repeating reminder completes.
+  ///
+  /// Rolls forward from [completedOn] by [repeatMonths] and/or from
+  /// [completedAt] by [repeatKm]. Returns `null` if neither repeat interval is set.
+  Reminder? nextOccurrence({
+    required DateTime completedOn,
+    required int completedAt,
+  }) {
     final hasDate = repeatMonths != null && repeatMonths! > 0;
     final hasKm = repeatKm != null && repeatKm! > 0;
     if (!hasDate && !hasKm) return null;
@@ -85,7 +125,8 @@ class Reminder {
       vehicleId: vehicleId,
       type: type,
       dueDate: hasDate
-          ? DateTime(completedOn.year, completedOn.month + repeatMonths!, completedOn.day)
+          ? DateTime(
+              completedOn.year, completedOn.month + repeatMonths!, completedOn.day)
           : null,
       dueMileage: hasKm ? completedAt + repeatKm! : null,
       notifyDaysBefore: notifyDaysBefore,
@@ -95,6 +136,7 @@ class Reminder {
     );
   }
 
+  /// Serializes this reminder into a SQLite column map for `reminders`.
   Map<String, Object?> toMap() => {
         'id': id,
         'vehicle_id': vehicleId,
@@ -109,6 +151,7 @@ class Reminder {
         'mileage_notified': mileageNotified ? 1 : 0,
       };
 
+  /// Reconstructs a [Reminder] from a SQLite row map [m].
   factory Reminder.fromMap(Map<String, Object?> m) => Reminder(
         id: m['id'] as int?,
         vehicleId: m['vehicle_id'] as int,

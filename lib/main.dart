@@ -1,15 +1,22 @@
+/// Application entry point, startup initialization, and root `MaterialApp`.
+library;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import 'data/database.dart';
-import 'screens/home_screen.dart';
+import 'core/theme/app_theme.dart';
+import 'data/app_database.dart';
+import 'features/home/home_screen.dart';
 import 'services/notification_service.dart';
 import 'state/app_state.dart';
-import 'theme.dart';
 
+/// Bootstraps Flutter bindings, date formatting, notifications, SQLite, and [AppState].
+///
+/// Side effects: opens `autocare.db`, loads saved preferences, reschedules
+/// local notifications, mounts [AutoCareApp], and requests Android 13+ notification permission.
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await initializeDateFormatting();
@@ -21,10 +28,11 @@ Future<void> main() async {
   runApp(
     ChangeNotifierProvider.value(value: state, child: const AutoCareApp()),
   );
-  // Android 13+ asks the user for notification permission.
+  // Request permission after runApp so the OS prompt attaches to the active activity.
   NotificationService.instance.requestPermission();
 }
 
+/// Root widget configuring Material 3 themes, English/Arabic locales, and [HomeScreen].
 class AutoCareApp extends StatelessWidget {
   const AutoCareApp({super.key});
 

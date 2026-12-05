@@ -1,15 +1,20 @@
+/// Vehicles overview tab showing garage summary metrics and vehicle cards.
+library;
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-import '../l10n/strings.dart';
-import '../models/reminder.dart';
-import '../models/vehicle.dart';
-import '../state/app_state.dart';
-import '../theme.dart';
-import '../widgets/common.dart';
+import '../../core/l10n/app_strings.dart';
+import '../../core/theme/app_theme.dart';
+import '../../core/utils/formatters.dart';
+import '../../core/widgets/app_widgets.dart';
+import '../../models/reminder.dart';
+import '../../models/vehicle.dart';
+import '../../state/app_state.dart';
 import 'vehicle_detail_screen.dart';
 import 'vehicle_form_screen.dart';
 
+/// Main garage screen listing all vehicles and fleet-wide reminder health.
 class VehiclesScreen extends StatelessWidget {
   const VehiclesScreen({super.key});
 
@@ -35,7 +40,10 @@ class VehiclesScreen extends StatelessWidget {
         child: const Icon(Icons.add, size: 30),
       ),
       body: state.vehicles.isEmpty
-          ? EmptyState(icon: Icons.directions_car_outlined, text: tr(context, 'no_vehicles'))
+          ? EmptyState(
+              icon: Icons.directions_car_outlined,
+              text: tr(context, 'no_vehicles'),
+            )
           : ListView(
               padding: const EdgeInsets.fromLTRB(16, 8, 16, 96),
               children: [
@@ -91,6 +99,7 @@ class VehiclesScreen extends StatelessWidget {
   }
 }
 
+/// Compact KPI tile used for the top garage count and fleet health row.
 class _SummaryCard extends StatelessWidget {
   const _SummaryCard({
     required this.icon,
@@ -99,6 +108,7 @@ class _SummaryCard extends StatelessWidget {
     this.iconFg,
     this.iconBg,
   });
+
   final IconData icon;
   final String label;
   final String value;
@@ -115,15 +125,19 @@ class _SummaryCard extends StatelessWidget {
         const SizedBox(width: 12),
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(label,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(fontSize: 13, color: scheme.onSurfaceVariant)),
+            Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(fontSize: 13, color: scheme.onSurfaceVariant),
+            ),
             const SizedBox(height: 2),
-            Text(value,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w600)),
+            Text(
+              value,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w600),
+            ),
           ]),
         ),
       ]),
@@ -131,7 +145,7 @@ class _SummaryCard extends StatelessWidget {
   }
 }
 
-/// Gradient palettes used for the vehicle hero banner (no photos are stored).
+/// Deterministic gradient palettes for vehicle card hero banners (no photos stored).
 const _heroGradients = [
   [Color(0xFF1565C0), Color(0xFF004D99)],
   [Color(0xFF455A64), Color(0xFF263238)],
@@ -139,8 +153,10 @@ const _heroGradients = [
   [Color(0xFF5C6BC0), Color(0xFF283593)],
 ];
 
+/// Card summarizing a single [vehicle]'s identity, reminder status, and odometer.
 class _VehicleCard extends StatelessWidget {
   const _VehicleCard({required this.vehicle, required this.index});
+
   final Vehicle vehicle;
   final int index;
 
@@ -158,25 +174,28 @@ class _VehicleCard extends StatelessWidget {
     final Widget status;
     if (overdue > 0) {
       status = Pill(
-          label: trn(context, 'n_overdue', overdue),
-          icon: Icons.error_outline,
-          fg: AppColors.overdueFg,
-          bg: AppColors.overdueBg,
-          fontSize: 13);
+        label: trn(context, 'n_overdue', overdue),
+        icon: Icons.error_outline,
+        fg: AppColors.overdueFg,
+        bg: AppColors.overdueBg,
+        fontSize: 13,
+      );
     } else if (soon > 0) {
       status = Pill(
-          label: trn(context, 'n_due_soon', soon),
-          icon: Icons.schedule,
-          fg: AppColors.upcomingFg,
-          bg: AppColors.upcomingBg,
-          fontSize: 13);
+        label: trn(context, 'n_due_soon', soon),
+        icon: Icons.schedule,
+        fg: AppColors.upcomingFg,
+        bg: AppColors.upcomingBg,
+        fontSize: 13,
+      );
     } else {
       status = Pill(
-          label: tr(context, 'all_up_to_date'),
-          icon: Icons.check_circle_outline,
-          fg: scheme.onSecondaryContainer,
-          bg: scheme.secondaryContainer,
-          fontSize: 13);
+        label: tr(context, 'all_up_to_date'),
+        icon: Icons.check_circle_outline,
+        fg: scheme.onSecondaryContainer,
+        bg: scheme.secondaryContainer,
+        fontSize: 13,
+      );
     }
 
     String hint = tr(context, 'logbook');
@@ -205,7 +224,6 @@ class _VehicleCard extends StatelessWidget {
         MaterialPageRoute(builder: (_) => VehicleDetailScreen(vehicleId: v.id!)),
       ),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        // Hero banner
         Container(
           height: 150,
           decoration: BoxDecoration(
@@ -219,29 +237,36 @@ class _VehicleCard extends StatelessWidget {
             PositionedDirectional(
               end: -10,
               bottom: -18,
-              child: Icon(Icons.directions_car_filled,
-                  size: 170, color: Colors.white.withOpacity(0.18)),
+              child: Icon(
+                Icons.directions_car_filled,
+                size: 170,
+                color: Colors.white.withOpacity(0.18),
+              ),
             ),
             if (v.plate.isNotEmpty)
               PositionedDirectional(
                 start: 16,
                 bottom: 14,
                 child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                   decoration: BoxDecoration(
                     color: Colors.white,
                     borderRadius: BorderRadius.circular(8),
                   ),
                   child: Row(mainAxisSize: MainAxisSize.min, children: [
-                    const Icon(Icons.pin_outlined, size: 16, color: Color(0xFF424752)),
+                    const Icon(Icons.pin_outlined,
+                        size: 16, color: Color(0xFF424752)),
                     const SizedBox(width: 6),
-                    Text(v.plate,
-                        style: const TextStyle(
-                          color: Color(0xFF191C1E),
-                          fontWeight: FontWeight.w500,
-                          letterSpacing: 1.2,
-                          fontFeatures: tabularFigures,
-                        )),
+                    Text(
+                      v.plate,
+                      style: const TextStyle(
+                        color: Color(0xFF191C1E),
+                        fontWeight: FontWeight.w500,
+                        letterSpacing: 1.2,
+                        fontFeatures: tabularFigures,
+                      ),
+                    ),
                   ]),
                 ),
               ),
@@ -252,16 +277,24 @@ class _VehicleCard extends StatelessWidget {
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Expanded(
-                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text(v.name,
-                      style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w600)),
-                  if (v.subtitle.isNotEmpty)
-                    Padding(
-                      padding: const EdgeInsets.only(top: 2),
-                      child: Text(v.subtitle,
-                          style: TextStyle(fontSize: 15, color: scheme.onSurfaceVariant)),
-                    ),
-                ]),
+                child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        v.name,
+                        style: const TextStyle(
+                            fontSize: 19, fontWeight: FontWeight.w600),
+                      ),
+                      if (v.subtitle.isNotEmpty)
+                        Padding(
+                          padding: const EdgeInsets.only(top: 2),
+                          child: Text(
+                            v.subtitle,
+                            style: TextStyle(
+                                fontSize: 15, color: scheme.onSurfaceVariant),
+                          ),
+                        ),
+                    ]),
               ),
               const SizedBox(width: 8),
               Flexible(child: status),
@@ -276,24 +309,34 @@ class _VehicleCard extends StatelessWidget {
               child: Row(children: [
                 Icon(Icons.speed, size: 20, color: scheme.primary),
                 const SizedBox(width: 10),
-                Text(fmtNum(context, v.mileage),
-                    style: const TextStyle(
-                        fontSize: 17,
-                        fontWeight: FontWeight.w500,
-                        fontFeatures: tabularFigures)),
-                const SizedBox(width: 4),
-                Text(tr(context, 'km'),
-                    style: TextStyle(fontSize: 13, color: scheme.onSurfaceVariant)),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Text(hint,
-                      textAlign: TextAlign.end,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(fontSize: 14, color: scheme.onSurfaceVariant)),
+                Text(
+                  fmtNum(context, v.mileage),
+                  style: const TextStyle(
+                    fontSize: 17,
+                    fontWeight: FontWeight.w500,
+                    fontFeatures: tabularFigures,
+                  ),
                 ),
                 const SizedBox(width: 4),
-                Icon(Icons.chevron_right, size: 20, color: scheme.onSurfaceVariant),
+                Text(
+                  tr(context, 'km'),
+                  style:
+                      TextStyle(fontSize: 13, color: scheme.onSurfaceVariant),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Text(
+                    hint,
+                    textAlign: TextAlign.end,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style:
+                        TextStyle(fontSize: 14, color: scheme.onSurfaceVariant),
+                  ),
+                ),
+                const SizedBox(width: 4),
+                Icon(Icons.chevron_right,
+                    size: 20, color: scheme.onSurfaceVariant),
               ]),
             ),
           ]),

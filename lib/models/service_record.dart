@@ -1,12 +1,30 @@
+/// Immutable maintenance service record model with SQLite serialization.
+library;
+
+/// Represents a completed maintenance entry logged for a specific vehicle.
 class ServiceRecord {
+  /// Database primary key (`null` before initial insert).
   final int? id;
+
+  /// Foreign key referencing the parent [Vehicle.id].
   final int vehicleId;
-  final String type; // key from serviceTypes
+
+  /// Service category key from `serviceTypes`.
+  final String type;
+
+  /// Date on which the maintenance was performed.
   final DateTime date;
+
+  /// Odometer reading in kilometres at the time of service.
   final int mileage;
+
+  /// Total cost paid in SAR.
   final double cost;
+
+  /// Optional notes (workshop name, parts used, observations).
   final String notes;
 
+  /// Creates an immutable [ServiceRecord] instance.
   const ServiceRecord({
     this.id,
     required this.vehicleId,
@@ -17,6 +35,7 @@ class ServiceRecord {
     this.notes = '',
   });
 
+  /// Serializes this record into a SQLite column map for `services`.
   Map<String, Object?> toMap() => {
         'id': id,
         'vehicle_id': vehicleId,
@@ -27,6 +46,7 @@ class ServiceRecord {
         'notes': notes,
       };
 
+  /// Reconstructs a [ServiceRecord] from a SQLite row map [m].
   factory ServiceRecord.fromMap(Map<String, Object?> m) => ServiceRecord(
         id: m['id'] as int?,
         vehicleId: m['vehicle_id'] as int,

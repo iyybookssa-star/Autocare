@@ -1,13 +1,18 @@
+/// Reminders tab listing active reminders across all vehicles with urgency filters.
+library;
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-import '../l10n/strings.dart';
-import '../models/reminder.dart';
-import '../state/app_state.dart';
-import '../widgets/common.dart';
-import '../widgets/reminder_tile.dart';
+import '../../../core/l10n/app_strings.dart';
+import '../../../core/utils/formatters.dart';
+import '../../../core/widgets/app_widgets.dart';
+import '../../../models/reminder.dart';
+import '../../../state/app_state.dart';
 import 'reminder_form_screen.dart';
+import 'widgets/reminder_tile.dart';
 
+/// Displays Overdue / Due Soon / Upcoming count cards and the filtered reminder list.
 class RemindersScreen extends StatefulWidget {
   const RemindersScreen({super.key});
 
@@ -16,9 +21,10 @@ class RemindersScreen extends StatefulWidget {
 }
 
 class _RemindersScreenState extends State<RemindersScreen> {
-  /// Optional status filter selected by tapping a summary card.
+  /// Active status filter selected by tapping one of the top summary cards.
   ReminderStatus? _filter;
 
+  /// Prompts for a vehicle (when multiple exist) and opens [ReminderFormScreen].
   Future<void> _add(BuildContext context, AppState state) async {
     if (state.vehicles.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -49,7 +55,8 @@ class _RemindersScreenState extends State<RemindersScreen> {
     if (vehicleId == null || !context.mounted) return;
     Navigator.push(
       context,
-      MaterialPageRoute(builder: (_) => ReminderFormScreen(vehicleId: vehicleId!)),
+      MaterialPageRoute(
+          builder: (_) => ReminderFormScreen(vehicleId: vehicleId!)),
     );
   }
 
@@ -60,8 +67,9 @@ class _RemindersScreenState extends State<RemindersScreen> {
     ReminderStatus statusOf(Reminder r) =>
         r.status(state.vehicleById(r.vehicleId)?.mileage ?? 0);
     int count(ReminderStatus s) => all.where((r) => statusOf(r) == s).length;
-    final list =
-        _filter == null ? all : all.where((r) => statusOf(r) == _filter).toList();
+    final list = _filter == null
+        ? all
+        : all.where((r) => statusOf(r) == _filter).toList();
 
     return Scaffold(
       appBar: BrandAppBar(section: tr(context, 'reminders')),
@@ -73,7 +81,9 @@ class _RemindersScreenState extends State<RemindersScreen> {
       ),
       body: all.isEmpty
           ? EmptyState(
-              icon: Icons.notifications_none, text: tr(context, 'no_reminders'))
+              icon: Icons.notifications_none,
+              text: tr(context, 'no_reminders'),
+            )
           : ListView(
               padding: const EdgeInsets.fromLTRB(16, 8, 16, 96),
               children: [
@@ -96,8 +106,9 @@ class _RemindersScreenState extends State<RemindersScreen> {
                   Padding(
                     padding: const EdgeInsets.only(top: 40),
                     child: EmptyState(
-                        icon: Icons.notifications_none,
-                        text: tr(context, 'no_reminders')),
+                      icon: Icons.notifications_none,
+                      text: tr(context, 'no_reminders'),
+                    ),
                   ),
                 for (final r in list) ReminderTile(reminder: r),
               ],
@@ -106,6 +117,7 @@ class _RemindersScreenState extends State<RemindersScreen> {
   }
 }
 
+/// Interactive status summary card that toggles filtering for [status].
 class _CountCard extends StatelessWidget {
   const _CountCard({
     required this.status,
@@ -113,6 +125,7 @@ class _CountCard extends StatelessWidget {
     required this.selected,
     required this.onTap,
   });
+
   final ReminderStatus status;
   final int count;
   final bool selected;
@@ -134,25 +147,35 @@ class _CountCard extends StatelessWidget {
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(14),
             border: Border.all(
-                color: selected ? s.fg : Colors.transparent, width: 1.5),
+              color: selected ? s.fg : Colors.transparent,
+              width: 1.5,
+            ),
           ),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Row(children: [
               Icon(s.icon, color: s.fg, size: 22),
               const Spacer(),
-              Text('$count',
-                  style: TextStyle(
-                      color: s.fg,
-                      fontSize: 22,
-                      fontWeight: FontWeight.w700,
-                      fontFeatures: tabularFigures)),
+              Text(
+                '$count',
+                style: TextStyle(
+                  color: s.fg,
+                  fontSize: 22,
+                  fontWeight: FontWeight.w700,
+                  fontFeatures: tabularFigures,
+                ),
+              ),
             ]),
             const SizedBox(height: 10),
-            Text(s.label,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                    color: s.fg, fontSize: 14, fontWeight: FontWeight.w500)),
+            Text(
+              s.label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                color: s.fg,
+                fontSize: 14,
+                fontWeight: FontWeight.w500,
+              ),
+            ),
           ]),
         ),
       ),

@@ -1,21 +1,28 @@
+/// Per-vehicle detail screen showing odometer progress, service history, and reminders.
+library;
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-import '../l10n/strings.dart';
-import '../models/reminder.dart';
-import '../models/service_record.dart';
-import '../models/vehicle.dart';
-import '../state/app_state.dart';
-import '../theme.dart';
-import '../widgets/common.dart';
-import '../widgets/reminder_tile.dart';
-import 'reminder_form_screen.dart';
-import 'service_form_screen.dart';
+import '../../core/l10n/app_strings.dart';
+import '../../core/theme/app_theme.dart';
+import '../../core/utils/formatters.dart';
+import '../../core/widgets/app_dialogs.dart';
+import '../../core/widgets/app_widgets.dart';
+import '../../models/reminder.dart';
+import '../../models/service_record.dart';
+import '../../models/vehicle.dart';
+import '../../state/app_state.dart';
+import '../reminders/reminder_form_screen.dart';
+import '../reminders/widgets/reminder_tile.dart';
+import '../services/service_form_screen.dart';
 import 'vehicle_form_screen.dart';
 
-/// Vehicle details (Stitch "Vehicle Details" design).
+/// Displays detailed information, service history, and active reminders for [vehicleId].
 class VehicleDetailScreen extends StatefulWidget {
   const VehicleDetailScreen({super.key, required this.vehicleId});
+
+  /// ID of the vehicle to display.
   final int vehicleId;
 
   @override
@@ -25,19 +32,24 @@ class VehicleDetailScreen extends StatefulWidget {
 class _VehicleDetailScreenState extends State<VehicleDetailScreen> {
   int _tab = 0; // 0 = history, 1 = reminders
 
+  /// Prompts for a new odometer reading and persists it after confirming downward edits.
   Future<void> _updateMileage(Vehicle v) async {
-    final value = await promptInt(context,
-        title: tr(context, 'update_mileage'),
-        initial: v.mileage,
-        suffix: tr(context, 'km'));
+    final value = await promptInt(
+      context,
+      title: tr(context, 'update_mileage'),
+      initial: v.mileage,
+      suffix: tr(context, 'km'),
+    );
     if (value == null || !mounted) return;
-    if (value < v.mileage && !await confirm(context, tr(context, 'mileage_lower'))) {
+    if (value < v.mileage &&
+        !await confirm(context, tr(context, 'mileage_lower'))) {
       return;
     }
     if (!mounted) return;
     await context.read<AppState>().updateMileage(v.id!, value);
   }
 
+  /// Confirms and deletes [v] along with all cascaded records, then pops the route.
   Future<void> _delete(Vehicle v) async {
     if (!await confirm(context, tr(context, 'delete_vehicle_confirm'))) return;
     if (!mounted) return;
@@ -64,7 +76,8 @@ class _VehicleDetailScreenState extends State<VehicleDetailScreen> {
               if (a == 'edit') {
                 Navigator.push(
                   context,
-                  MaterialPageRoute(builder: (_) => VehicleFormScreen(vehicle: v)),
+                  MaterialPageRoute(
+                      builder: (_) => VehicleFormScreen(vehicle: v)),
                 );
               } else if (a == 'mileage') {
                 _updateMileage(v);
@@ -90,9 +103,12 @@ class _VehicleDetailScreenState extends State<VehicleDetailScreen> {
               PopupMenuItem(
                 value: 'delete',
                 child: ListTile(
-                  leading: const Icon(Icons.delete_outline, color: AppColors.overdueFg),
-                  title: Text(tr(context, 'delete_vehicle'),
-                      style: const TextStyle(color: AppColors.overdueFg)),
+                  leading: const Icon(Icons.delete_outline,
+                      color: AppColors.overdueFg),
+                  title: Text(
+                    tr(context, 'delete_vehicle'),
+                    style: const TextStyle(color: AppColors.overdueFg),
+                  ),
                 ),
               ),
             ],
@@ -126,8 +142,11 @@ class _VehicleDetailScreenState extends State<VehicleDetailScreen> {
             value: _tab,
             options: [
               (0, '${tr(context, 'history')} (${records.length})', Icons.history),
-              (1, '${tr(context, 'reminders')} (${reminders.length})',
-                  Icons.notifications_active_outlined),
+              (
+                1,
+                '${tr(context, 'reminders')} (${reminders.length})',
+                Icons.notifications_active_outlined,
+              ),
             ],
             onChanged: (i) => setState(() => _tab = i),
           ),
@@ -136,7 +155,8 @@ class _VehicleDetailScreenState extends State<VehicleDetailScreen> {
             if (records.isEmpty)
               Padding(
                 padding: const EdgeInsets.only(top: 24),
-                child: EmptyState(icon: Icons.history, text: tr(context, 'no_services')),
+                child: EmptyState(
+                    icon: Icons.history, text: tr(context, 'no_services')),
               ),
             for (final s in records) _HistoryCard(record: s),
           ] else ...[
@@ -144,9 +164,12 @@ class _VehicleDetailScreenState extends State<VehicleDetailScreen> {
               Padding(
                 padding: const EdgeInsets.only(top: 24),
                 child: EmptyState(
-                    icon: Icons.notifications_none, text: tr(context, 'no_reminders')),
+                  icon: Icons.notifications_none,
+                  text: tr(context, 'no_reminders'),
+                ),
               ),
-            for (final r in reminders) ReminderTile(reminder: r, showVehicle: false),
+            for (final r in reminders)
+              ReminderTile(reminder: r, showVehicle: false),
           ],
         ],
       ),
@@ -154,6 +177,7 @@ class _VehicleDetailScreenState extends State<VehicleDetailScreen> {
   }
 }
 
+/// Top summary card showing vehicle metadata, health status, and next-service progress.
 class _HeaderCard extends StatelessWidget {
   const _HeaderCard({
     required this.vehicle,
@@ -161,6 +185,7 @@ class _HeaderCard extends StatelessWidget {
     required this.reminders,
     required this.onOdometerTap,
   });
+
   final Vehicle vehicle;
   final List<ServiceRecord> records;
   final List<Reminder> reminders;
@@ -177,7 +202,7 @@ class _HeaderCard extends StatelessWidget {
             .reduce((a, b) => a.index < b.index ? a : b);
     final healthy = worst == ReminderStatus.upcoming;
 
-    // Next mileage-based service, with progress since the last logged service.
+    // Pick the nearest mileage-based reminder to drive the circular progress ring.
     final kmReminders = reminders.where((r) => r.dueMileage != null).toList()
       ..sort((a, b) => a.dueMileage!.compareTo(b.dueMileage!));
     final next = kmReminders.isEmpty ? null : kmReminders.first;
@@ -188,6 +213,7 @@ class _HeaderCard extends StatelessWidget {
         : null;
     double? progress;
     if (next != null) {
+      // Anchor the interval at the highest logged service mileage below the due target.
       final start = records
           .map((s) => s.mileage)
           .where((m) => m <= v.mileage && m < next.dueMileage!)
@@ -211,16 +237,24 @@ class _HeaderCard extends StatelessWidget {
                 colors: [Color(0xFF1565C0), Color(0xFF004D99)],
               ),
             ),
-            child: const Icon(Icons.directions_car_filled, color: Colors.white, size: 40),
+            child: const Icon(Icons.directions_car_filled,
+                color: Colors.white, size: 40),
           ),
           const SizedBox(width: 16),
           Expanded(
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(v.subtitle.isNotEmpty ? v.subtitle : v.name,
-                  style: const TextStyle(fontSize: 21, fontWeight: FontWeight.w700)),
+            child:
+                Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(
+                v.subtitle.isNotEmpty ? v.subtitle : v.name,
+                style:
+                    const TextStyle(fontSize: 21, fontWeight: FontWeight.w700),
+              ),
               if (v.subtitle.isNotEmpty)
-                Text(v.name,
-                    style: TextStyle(fontSize: 14, color: scheme.onSurfaceVariant)),
+                Text(
+                  v.name,
+                  style:
+                      TextStyle(fontSize: 14, color: scheme.onSurfaceVariant),
+                ),
               const SizedBox(height: 8),
               Wrap(spacing: 8, runSpacing: 6, children: [
                 if (v.plate.isNotEmpty)
@@ -233,9 +267,15 @@ class _HeaderCard extends StatelessWidget {
                   ),
                 Pill(
                   label: tr(context, healthy ? 'healthy' : 'needs_attention'),
-                  icon: healthy ? Icons.check_circle_outline : Icons.error_outline,
-                  fg: healthy ? const Color(0xFF001B3D) : statusStyle(context, worst).fg,
-                  bg: healthy ? const Color(0xFFD6E3FF) : statusStyle(context, worst).bg,
+                  icon: healthy
+                      ? Icons.check_circle_outline
+                      : Icons.error_outline,
+                  fg: healthy
+                      ? const Color(0xFF001B3D)
+                      : statusStyle(context, worst).fg,
+                  bg: healthy
+                      ? const Color(0xFFD6E3FF)
+                      : statusStyle(context, worst).bg,
                   fontSize: 13,
                 ),
               ]),
@@ -255,33 +295,45 @@ class _HeaderCard extends StatelessWidget {
                 const IconBox(icon: Icons.speed, size: 44, radius: 10),
                 const SizedBox(width: 12),
                 Expanded(
-                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text(tr(context, 'current_odometer'),
-                        style: TextStyle(fontSize: 13, color: scheme.onSurfaceVariant)),
-                    FittedBox(
-                      fit: BoxFit.scaleDown,
-                      alignment: AlignmentDirectional.centerStart,
-                      child: Text('${fmtNum(context, v.mileage)} ${tr(context, 'km')}',
-                          style: const TextStyle(
+                  child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          tr(context, 'current_odometer'),
+                          style: TextStyle(
+                              fontSize: 13, color: scheme.onSurfaceVariant),
+                        ),
+                        FittedBox(
+                          fit: BoxFit.scaleDown,
+                          alignment: AlignmentDirectional.centerStart,
+                          child: Text(
+                            '${fmtNum(context, v.mileage)} ${tr(context, 'km')}',
+                            style: const TextStyle(
                               fontSize: 22,
                               fontWeight: FontWeight.w700,
-                              fontFeatures: tabularFigures)),
-                    ),
-                  ]),
+                              fontFeatures: tabularFigures,
+                            ),
+                          ),
+                        ),
+                      ]),
                 ),
                 if (next != null || dateNext != null) ...[
                   Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
-                    Text(tr(context, 'next_service'),
-                        style: TextStyle(fontSize: 13, color: scheme.onSurfaceVariant)),
+                    Text(
+                      tr(context, 'next_service'),
+                      style: TextStyle(
+                          fontSize: 13, color: scheme.onSurfaceVariant),
+                    ),
                     Text(
                       next != null
                           ? '${fmtNum(context, next.dueMileage!)} ${tr(context, 'km')}'
                           : fmtDate(context, dateNext!.dueDate!),
                       style: TextStyle(
-                          fontSize: 15,
-                          fontWeight: FontWeight.w500,
-                          color: scheme.primary,
-                          fontFeatures: tabularFigures),
+                        fontSize: 15,
+                        fontWeight: FontWeight.w500,
+                        color: scheme.primary,
+                        fontFeatures: tabularFigures,
+                      ),
                     ),
                   ]),
                   if (progress != null) ...[
@@ -294,12 +346,15 @@ class _HeaderCard extends StatelessWidget {
                         strokeWidth: 5,
                         strokeCap: StrokeCap.round,
                         backgroundColor: scheme.surfaceContainerHighest,
-                        color: progress >= 1 ? AppColors.overdueFg : AppColors.primary,
+                        color: progress >= 1
+                            ? AppColors.overdueFg
+                            : AppColors.primary,
                       ),
                     ),
                   ],
                 ] else
-                  Icon(Icons.edit_outlined, size: 20, color: scheme.onSurfaceVariant),
+                  Icon(Icons.edit_outlined,
+                      size: 20, color: scheme.onSurfaceVariant),
               ]),
             ),
           ),
@@ -309,8 +364,10 @@ class _HeaderCard extends StatelessWidget {
   }
 }
 
+/// Tappable service history card that opens [ServiceFormScreen] for editing.
 class _HistoryCard extends StatelessWidget {
   const _HistoryCard({required this.record});
+
   final ServiceRecord record;
 
   @override
@@ -323,33 +380,43 @@ class _HistoryCard extends StatelessWidget {
       onTap: () => Navigator.push(
         context,
         MaterialPageRoute(
-            builder: (_) => ServiceFormScreen(vehicleId: s.vehicleId, record: s)),
+          builder: (_) =>
+              ServiceFormScreen(vehicleId: s.vehicleId, record: s),
+        ),
       ),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
           IconBox(icon: serviceIcon(s.type), fg: fg, bg: bg),
           const SizedBox(width: 14),
           Expanded(
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(serviceTypeLabel(context, s.type),
-                  style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w600)),
+            child:
+                Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(
+                serviceTypeLabel(context, s.type),
+                style:
+                    const TextStyle(fontSize: 17, fontWeight: FontWeight.w600),
+              ),
               const SizedBox(height: 2),
               Text(
                 '${fmtDate(context, s.date)}  •  ${fmtNum(context, s.mileage)} ${tr(context, 'km')}',
                 style: TextStyle(
-                    fontSize: 13,
-                    color: scheme.onSurfaceVariant,
-                    fontFeatures: tabularFigures),
+                  fontSize: 13,
+                  color: scheme.onSurfaceVariant,
+                  fontFeatures: tabularFigures,
+                ),
               ),
             ]),
           ),
           const SizedBox(width: 8),
-          Text(fmtMoney(context, s.cost),
-              style: TextStyle(
-                  fontSize: 17,
-                  fontWeight: FontWeight.w600,
-                  color: scheme.primary,
-                  fontFeatures: tabularFigures)),
+          Text(
+            fmtMoney(context, s.cost),
+            style: TextStyle(
+              fontSize: 17,
+              fontWeight: FontWeight.w600,
+              color: scheme.primary,
+              fontFeatures: tabularFigures,
+            ),
+          ),
         ]),
         if (s.notes.isNotEmpty) ...[
           const SizedBox(height: 12),
@@ -360,8 +427,10 @@ class _HistoryCard extends StatelessWidget {
               color: scheme.surfaceContainerLow,
               borderRadius: BorderRadius.circular(8),
             ),
-            child: Text(s.notes,
-                style: TextStyle(fontSize: 14, color: scheme.onSurfaceVariant)),
+            child: Text(
+              s.notes,
+              style: TextStyle(fontSize: 14, color: scheme.onSurfaceVariant),
+            ),
           ),
         ],
       ]),

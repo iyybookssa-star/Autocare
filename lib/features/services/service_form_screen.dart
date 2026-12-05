@@ -1,16 +1,26 @@
+/// Log / edit maintenance service screen with type chips, date, cost, and odometer.
+library;
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-import '../l10n/strings.dart';
-import '../models/service_record.dart';
-import '../state/app_state.dart';
-import '../theme.dart';
-import '../widgets/common.dart';
+import '../../core/l10n/app_strings.dart';
+import '../../core/theme/app_theme.dart';
+import '../../core/utils/formatters.dart';
+import '../../core/utils/validators.dart';
+import '../../core/widgets/app_dialogs.dart';
+import '../../core/widgets/app_widgets.dart';
+import '../../models/service_record.dart';
+import '../../state/app_state.dart';
 
-/// Log / edit maintenance record (Stitch "Log Maintenance" design).
+/// Form screen for logging a new [ServiceRecord] or editing an existing [record].
 class ServiceFormScreen extends StatefulWidget {
   const ServiceFormScreen({super.key, required this.vehicleId, this.record});
+
+  /// Initial target vehicle ID.
   final int vehicleId;
+
+  /// Existing record to edit, or `null` when logging a new maintenance entry.
   final ServiceRecord? record;
 
   @override
@@ -24,12 +34,15 @@ class _ServiceFormScreenState extends State<ServiceFormScreen> {
   late DateTime _date = widget.record?.date ?? DateTime.now();
   late final TextEditingController _mileage;
   late final _cost = TextEditingController(
-      text: widget.record == null ? '' : _trimZero(widget.record!.cost));
+    text: widget.record == null ? '' : _trimZero(widget.record!.cost),
+  );
   late final _notes = TextEditingController(text: widget.record?.notes);
 
+  /// Formats whole-number doubles without a trailing `.0` for cleaner editing.
   static String _trimZero(double d) =>
       d == d.roundToDouble() ? d.toInt().toString() : d.toString();
 
+  /// Returns `true` if [d] falls on the current calendar day.
   bool _isToday(DateTime d) {
     final now = DateTime.now();
     return d.year == now.year && d.month == now.month && d.day == now.day;
@@ -55,6 +68,7 @@ class _ServiceFormScreenState extends State<ServiceFormScreen> {
     super.dispose();
   }
 
+  /// Saves the service record, completes matching reminders, shows a snackbar, and pops.
   Future<void> _save() async {
     if (!_form.currentState!.validate()) return;
     final state = context.read<AppState>();
@@ -71,11 +85,9 @@ class _ServiceFormScreenState extends State<ServiceFormScreen> {
     await state.saveService(record);
 
     if (isNew) {
-      // Logging a service completes any open reminders of the same type
-      // (repeating reminders roll forward automatically).
-      final hadReminder = state
-          .activeReminders(_vehicleId)
-          .any((r) => r.type == _type);
+      // Completing matching reminders automatically rolls repeating ones forward.
+      final hadReminder =
+          state.activeReminders(_vehicleId).any((r) => r.type == _type);
       if (hadReminder) {
         await state.completeRemindersOfType(_vehicleId, _type);
       }
@@ -88,6 +100,7 @@ class _ServiceFormScreenState extends State<ServiceFormScreen> {
     }
   }
 
+  /// Confirms and deletes the current service record, then pops the route.
   Future<void> _delete() async {
     if (!await confirm(context, '${tr(context, 'delete')}?')) return;
     if (!mounted) return;
@@ -106,7 +119,9 @@ class _ServiceFormScreenState extends State<ServiceFormScreen> {
       appBar: AppBar(
         toolbarHeight: 64,
         title: Text(tr(
-            context, widget.record == null ? 'log_maintenance' : 'edit_service')),
+          context,
+          widget.record == null ? 'log_maintenance' : 'edit_service',
+        )),
         actions: [
           if (widget.record != null)
             IconButton(
@@ -121,7 +136,6 @@ class _ServiceFormScreenState extends State<ServiceFormScreen> {
         child: ListView(
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
           children: [
-            // Vehicle selector card
             if (state.vehicles.isNotEmpty) ...[
               FormSection(
                 icon: Icons.directions_car_outlined,
@@ -148,7 +162,9 @@ class _ServiceFormScreenState extends State<ServiceFormScreen> {
                       DropdownMenuItem(
                         value: v.id,
                         child: Text(
-                          v.subtitle.isNotEmpty ? '${v.name} · ${v.subtitle}' : v.name,
+                          v.subtitle.isNotEmpty
+                              ? '${v.name} · ${v.subtitle}'
+                              : v.name,
                           overflow: TextOverflow.ellipsis,
                         ),
                       ),
@@ -167,8 +183,6 @@ class _ServiceFormScreenState extends State<ServiceFormScreen> {
               ),
               gap,
             ],
-
-            // Service Type chips card
             FormSection(
               icon: Icons.build_outlined,
               title: tr(context, 'service_type'),
@@ -186,8 +200,6 @@ class _ServiceFormScreenState extends State<ServiceFormScreen> {
               ),
             ),
             gap,
-
-            // Date & Cost side-by-side cards
             Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -239,8 +251,6 @@ class _ServiceFormScreenState extends State<ServiceFormScreen> {
               ],
             ),
             gap,
-
-            // Odometer card
             FormSection(
               icon: Icons.speed,
               title: tr(context, 'odometer_km'),
@@ -265,8 +275,7 @@ class _ServiceFormScreenState extends State<ServiceFormScreen> {
                   Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Icon(Icons.info_outline,
-                          size: 18, color: scheme.primary),
+                      Icon(Icons.info_outline, size: 18, color: scheme.primary),
                       const SizedBox(width: 8),
                       Expanded(
                         child: Text(
@@ -283,8 +292,6 @@ class _ServiceFormScreenState extends State<ServiceFormScreen> {
               ),
             ),
             gap,
-
-            // Notes card
             FormSection(
               icon: Icons.notes_outlined,
               title: tr(context, 'notes'),
@@ -297,7 +304,6 @@ class _ServiceFormScreenState extends State<ServiceFormScreen> {
               ),
             ),
             const SizedBox(height: 24),
-
             PrimaryButton(
               label: tr(context, 'save_service'),
               onPressed: _save,

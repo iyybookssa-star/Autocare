@@ -1,13 +1,21 @@
+/// Add / edit vehicle form screen with validated metadata and year dropdown.
+library;
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-import '../l10n/strings.dart';
-import '../models/vehicle.dart';
-import '../state/app_state.dart';
-import '../widgets/common.dart';
+import '../../core/l10n/app_strings.dart';
+import '../../core/utils/formatters.dart';
+import '../../core/utils/validators.dart';
+import '../../core/widgets/app_widgets.dart';
+import '../../models/vehicle.dart';
+import '../../state/app_state.dart';
 
+/// Form screen for creating a new [Vehicle] or editing an existing [vehicle].
 class VehicleFormScreen extends StatefulWidget {
   const VehicleFormScreen({super.key, this.vehicle});
+
+  /// Existing vehicle to edit, or `null` when adding a new vehicle.
   final Vehicle? vehicle;
 
   @override
@@ -24,9 +32,8 @@ class _VehicleFormScreenState extends State<VehicleFormScreen> {
   late final _name = TextEditingController(text: widget.vehicle?.name);
   late final _make = TextEditingController(text: widget.vehicle?.make);
   late final _model = TextEditingController(text: widget.vehicle?.model);
-  late int? _year = _years.contains(widget.vehicle?.year)
-      ? widget.vehicle?.year
-      : null;
+  late int? _year =
+      _years.contains(widget.vehicle?.year) ? widget.vehicle?.year : null;
   late final _plate = TextEditingController(text: widget.vehicle?.plate);
   late final _mileage =
       TextEditingController(text: (widget.vehicle?.mileage ?? 0).toString());
@@ -39,6 +46,7 @@ class _VehicleFormScreenState extends State<VehicleFormScreen> {
     super.dispose();
   }
 
+  /// Validates the form, persists the vehicle via [AppState], and pops the route.
   Future<void> _save() async {
     if (!_form.currentState!.validate()) return;
     final v = Vehicle(
@@ -61,7 +69,9 @@ class _VehicleFormScreenState extends State<VehicleFormScreen> {
       appBar: AppBar(
         toolbarHeight: 64,
         title: Text(tr(
-            context, widget.vehicle == null ? 'add_vehicle' : 'edit_vehicle')),
+          context,
+          widget.vehicle == null ? 'add_vehicle' : 'edit_vehicle',
+        )),
       ),
       body: Form(
         key: _form,

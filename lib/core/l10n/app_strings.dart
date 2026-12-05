@@ -1,3 +1,6 @@
+/// Bilingual (English / Arabic) string tables, lookup helpers, and service types.
+library;
+
 import 'package:flutter/widgets.dart';
 
 /// Simple bilingual (English / Arabic) string table.
@@ -377,16 +380,19 @@ const Map<String, Map<String, String>> _strings = {
   },
 };
 
-/// Translate [key] for the language currently active in [context].
+/// Translates [key] for the language currently active in [context].
+///
+/// Falls back to English and then to [key] itself if no translation exists.
 String tr(BuildContext context, String key) =>
     trLang(Localizations.localeOf(context).languageCode, key);
 
-/// Translate [key] for an explicit language code (used outside widgets,
-/// e.g. when building notification text).
+/// Translates [key] for an explicit language code [lang] (`'en'` or `'ar'`).
+///
+/// Used outside widget trees (e.g. when building notification copy).
 String trLang(String lang, String key) =>
     _strings[lang]?[key] ?? _strings['en']![key] ?? key;
 
-/// All service type keys, in display order.
+/// Ordered list of supported maintenance service type keys.
 const List<String> serviceTypes = [
   'oil_change',
   'tire_rotation',
@@ -399,5 +405,6 @@ const List<String> serviceTypes = [
   'other',
 ];
 
+/// Returns the localized display label for a service [type] key.
 String serviceTypeLabel(BuildContext context, String type) =>
     tr(context, 'type_$type');

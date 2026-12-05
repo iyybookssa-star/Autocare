@@ -1,17 +1,31 @@
+/// Reusable reminder list card displaying urgency status, vehicle, due info, and complete action.
+library;
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-import '../l10n/strings.dart';
-import '../models/reminder.dart';
-import '../screens/reminder_form_screen.dart';
-import '../state/app_state.dart';
-import 'common.dart';
+import '../../../core/l10n/app_strings.dart';
+import '../../../core/utils/formatters.dart';
+import '../../../core/widgets/app_widgets.dart';
+import '../../../models/reminder.dart';
+import '../../../state/app_state.dart';
+import '../reminder_form_screen.dart';
 
-/// Reminder card (Stitch "Reminders" design): status pill, check button,
-/// title, vehicle line, due text and repeat pill.
+/// Card representing a single active [reminder].
+///
+/// Tapping the card opens [ReminderFormScreen] for editing; tapping the check
+/// button marks the reminder complete (and rolls repeating reminders forward).
 class ReminderTile extends StatelessWidget {
-  const ReminderTile({super.key, required this.reminder, this.showVehicle = true});
+  const ReminderTile({
+    super.key,
+    required this.reminder,
+    this.showVehicle = true,
+  });
+
+  /// Reminder data to render.
   final Reminder reminder;
+
+  /// Whether to show the parent vehicle subtitle (hidden on Vehicle Details).
   final bool showVehicle;
 
   @override
@@ -48,7 +62,8 @@ class ReminderTile extends StatelessWidget {
       onTap: () => Navigator.push(
         context,
         MaterialPageRoute(
-          builder: (_) => ReminderFormScreen(vehicleId: r.vehicleId, reminder: r),
+          builder: (_) =>
+              ReminderFormScreen(vehicleId: r.vehicleId, reminder: r),
         ),
       ),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -73,17 +88,22 @@ class ReminderTile extends StatelessWidget {
           ),
         ]),
         const SizedBox(height: 4),
-        Text(serviceTypeLabel(context, r.type),
-            style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w600)),
+        Text(
+          serviceTypeLabel(context, r.type),
+          style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w600),
+        ),
         if (showVehicle && vehicleLabel != null) ...[
           const SizedBox(height: 4),
           Row(children: [
-            Icon(Icons.directions_car_outlined, size: 16, color: scheme.onSurfaceVariant),
+            Icon(Icons.directions_car_outlined,
+                size: 16, color: scheme.onSurfaceVariant),
             const SizedBox(width: 6),
             Expanded(
-              child: Text(vehicleLabel,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(fontSize: 13, color: scheme.onSurfaceVariant)),
+              child: Text(
+                vehicleLabel,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(fontSize: 13, color: scheme.onSurfaceVariant),
+              ),
             ),
           ]),
         ],
@@ -92,14 +112,17 @@ class ReminderTile extends StatelessWidget {
           due
         else
           LayoutBuilder(builder: (context, c) {
-            // Put the repeat pill on the same line when there is room.
+            // Stack vertically when combined labels would crowd a single row.
             final long = dueText.length + (repeat?.length ?? 0) > 34;
             return long
-                ? Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    due,
-                    const SizedBox(height: 8),
-                    repeatPill,
-                  ])
+                ? Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      due,
+                      const SizedBox(height: 8),
+                      repeatPill,
+                    ],
+                  )
                 : Row(children: [Expanded(child: due), repeatPill]);
           }),
       ]),
